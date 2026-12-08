@@ -35,6 +35,8 @@ xcodebuild -project Mewo.xcodeproj -scheme Mewo -destination 'platform=iOS Simul
 
 Pushing a `vMAJOR.MINOR.PATCH` tag runs `.github/workflows/ios-testflight.yml`. It archives the Release build, signs it, and uploads it to App Store Connect. The build then shows up in TestFlight for internal testers only. External testing and App Store review are manual in App Store Connect. The version is the tag without the `v`, and the build number is the workflow run number. A manual run of the workflow uses the latest `v*` tag, or `MARKETING_VERSION` from `project.yml` when there is none.
 
+The app is iPhone only and portrait only. `TARGETED_DEVICE_FAMILY` is `1` on the `Mewo` target in `project.yml`, and CI checks the generated project. App Store Connect rejects an iPad build that supports only portrait (ITMS-90474), because iPad multitasking needs every orientation.
+
 The bundle ID is `com.jianglabs.mewo`. An App Store Connect app record with that bundle ID has to exist before the first upload. The workflow needs these GitHub Actions secrets:
 
 - `ASC_KEY_ID`: the App Store Connect API key ID

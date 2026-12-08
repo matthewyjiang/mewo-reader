@@ -41,6 +41,13 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
+      # App Store Connect rejects an iPad build with portrait-only orientations
+      # (ITMS-90474), and XcodeGen's iOS preset defaults targets to "1,2".
+      - name: Check the app is iPhone-only
+        run: |
+          xcodebuild -showBuildSettings -project Mewo.xcodeproj -target Mewo -configuration Release \
+            | grep -E '^ *TARGETED_DEVICE_FAMILY = 1$'
+
       # Simulator names drift between runner image releases, so take the first
       # available iPhone on an iOS 26 runtime instead of hard-coding one.
       - name: Pick a simulator
