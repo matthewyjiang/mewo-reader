@@ -31,6 +31,19 @@ xcodebuild -project Mewo.xcodeproj -scheme Mewo -destination 'platform=iOS Simul
 
 `ios/scripts/embed-build-identity.sh` runs as an Xcode post-build script. It sets `CFBundleShortVersionString` from `MEWO_VERSION` or `git describe`, and `MewoGitCommit` from `MEWO_COMMIT` or the short sha. See [Version and release](../README.md#version-and-release).
 
+## TestFlight
+
+Pushing a `vMAJOR.MINOR.PATCH` tag runs `.github/workflows/ios-testflight.yml`. It archives the Release build, signs it, and uploads it to App Store Connect. The build then shows up in TestFlight for internal testers only. External testing and App Store review are manual in App Store Connect. The version is the tag without the `v`, and the build number is the workflow run number. A manual run of the workflow uses the latest `v*` tag, or `MARKETING_VERSION` from `project.yml` when there is none.
+
+The bundle ID is `com.jianglabs.mewo`. An App Store Connect app record with that bundle ID has to exist before the first upload. The workflow needs these GitHub Actions secrets:
+
+- `ASC_KEY_ID`: the App Store Connect API key ID
+- `ASC_ISSUER_ID`: the API key issuer ID
+- `ASC_KEY_P8`: the full text of the `AuthKey_<id>.p8` file
+- `APPLE_TEAM_ID`: the Apple Developer team ID
+
+Signing is automatic. Xcode uses the API key to create the certificates and profiles it needs, so the key needs the Admin role.
+
 ## Build on Linux
 
 [xtool](https://github.com/xtool-org/xtool) builds `ios/Package.swift` into an `.app` and installs it on a USB-connected iPhone. There is no Simulator on Linux. `mise install` provides Swift 6.4 and xtool. Also install:

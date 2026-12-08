@@ -1,0 +1,162 @@
+name: iOS TestFlight
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# Never cancel a run that may be mid-upload to App Store Connect.
+concurrency:
+  group: ios-testflight-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    # Same image as ios.yml: Xcode 26 and the iOS 26 SDK.
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # workflow_dispatch reads the latest v* tag with git describe.
+          fetch-depth: 0
+
+      - name: Check secrets
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is missing. Add it as a GitHub Actions secret."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          fi
+          if [ -n "$tag" ]; then
+            version="${tag#v}"
+          else
+            version=$(sed -n 's/^ *MARKETING_VERSION: *//p' project.yml)
+            echo "No v* tag reachable; using MARKETING_VERSION $version from project.yml."
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version '$version' is not MAJOR.MINOR.PATCH (example: v0.1.0)."
+            exit 1
+          fi
+          # MEWO_VERSION also stops embed-build-identity.sh from writing a
+          # git describe string (0.1.1-3-gabc1234) that App Store Connect rejects.
+          {
+            echo "MEWO_VERSION=$version"
+            echo "MEWO_COMMIT=${GITHUB_SHA::7}"
+            echo "MEWO_BUILD=$GITHUB_RUN_NUMBER"
+          } >> "$GITHUB_ENV"
+          echo "MARKETING_VERSION=$version CURRENT_PROJECT_VERSION=$GITHUB_RUN_NUMBER"
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Write App Store Connect key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      - name: Archive
+        run: |
+          # Full log goes to a file (uploaded on failure); the step's status is xcodebuild's.
+          status=0
+          xcodebuild archive \
+            -project Mewo.xcodeproj \
+            -scheme Mewo \
+            -configuration Release \
+            -destination generic/platform=iOS \
+            -archivePath "$RUNNER_TEMP/Mewo.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$MEWO_VERSION" \
+            CURRENT_PROJECT_VERSION="$MEWO_BUILD" \
+            > "$RUNNER_TEMP/archive.log" 2>&1 || status=$?
+          grep -E "error:|warning: .*(sign|provision)|embed-build-identity:|\*\* ARCHIVE" \
+            "$RUNNER_TEMP/archive.log" | tail -200 || true
+          exit "$status"
+
+      - name: Upload to TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>upload</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "$RUNNER_TEMP/ExportOptions.plist"
+          status=0
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Mewo.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > "$RUNNER_TEMP/export.log" 2>&1 || status=$?
+          grep -E "error:|Upload|Uploaded|\*\* EXPORT" "$RUNNER_TEMP/export.log" | tail -200 || true
+          if [ "$status" -eq 0 ]; then
+            echo "Uploaded Mewo $MEWO_VERSION ($MEWO_BUILD). It appears in TestFlight after App Store Connect processes it."
+          fi
+          exit "$status"
+
+      - name: Delete App Store Connect key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-testflight-logs
+          path: |
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/export.log
+            ${{ runner.temp }}/export/*.log
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,6 +1,6 @@
 name: Mewo
 options:
-  bundleIdPrefix: com.mewo
+  bundleIdPrefix: com.jianglabs
   deploymentTarget:
     iOS: "26.0"
   xcodeVersion: "26.0"
@@ -16,7 +16,7 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     GENERATE_INFOPLIST_FILE: false
     INFOPLIST_FILE: Mewo/Resources/Info.plist
-    PRODUCT_BUNDLE_IDENTIFIER: com.mewo.reader
+    PRODUCT_BUNDLE_IDENTIFIER: com.jianglabs.mewo
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -72,7 +72,7 @@ targets:
       - target: Mewo
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.mewo.reader.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.jianglabs.mewo.tests
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_FILE: ""
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Mewo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mewo"
@@ -89,7 +89,7 @@ targets:
         embed: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.mewo.reader.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.jianglabs.mewo.uitests
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_FILE: ""
         TEST_TARGET_NAME: Mewo
