@@ -89,6 +89,8 @@ jobs:
 
       - name: Archive
         run: |
+          # Unsigned: signing here would mint an Apple Development certificate on
+          # every fresh runner and need a development profile. The export step signs.
           # Full log goes to a file (uploaded on failure); the step's status is xcodebuild's.
           status=0
           xcodebuild archive \
@@ -97,12 +99,11 @@ jobs:
             -configuration Release \
             -destination generic/platform=iOS \
             -archivePath "$RUNNER_TEMP/Mewo.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             MARKETING_VERSION="$MEWO_VERSION" \
             CURRENT_PROJECT_VERSION="$MEWO_BUILD" \
             > "$RUNNER_TEMP/archive.log" 2>&1 || status=$?
