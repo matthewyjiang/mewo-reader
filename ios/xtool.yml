@@ -1,6 +1,6 @@
 # xtool build config for Linux. See README.md "iPhone > Build on Linux".
 version: 1
-bundleID: com.mewo.reader
+bundleID: com.jianglabs.mewo
 product: Mewo
 # Merged over xtool's generated Info.plist. Mewo/Resources/Info.plist uses
 # Xcode build variables, which xtool would copy in literally.

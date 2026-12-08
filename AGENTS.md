@@ -50,6 +50,12 @@ The server admin panel is web-only.
 
 Run the tests and a build for the components you changed before opening the pull request.
 
+## Releases
+
+A `vMAJOR.MINOR.PATCH` tag is a release. It builds the server image, attaches a signed Android APK to the GitHub Release, and uploads the iOS app to TestFlight. See [Version and release](README.md#version-and-release) and [ios/README.md](ios/README.md#testflight).
+
+The Android `applicationId` stays `com.mewo.reader`. Obtainium installs update by that ID. The iOS bundle ID is `com.jianglabs.mewo`.
+
 ## Android layout screenshots
 
 Prefer Paparazzi or Robolectric for layout screenshots. Use an emulator only when the shot has to come from a system image. For an Android UI change, record Paparazzi goldens, inspect the PNGs, zoom in, and apply the UI quality rule.

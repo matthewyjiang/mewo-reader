@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let outboxLog = Logger(subsystem: "com.mewo.reader", category: "outbox")
+private let outboxLog = Logger(subsystem: "com.jianglabs.mewo", category: "outbox")
 
 /// The only caller of hosted like, reply, and progress writes. The file lives
 /// next to hosted/, so a sign-out wipe of the cache leaves the queue in place.

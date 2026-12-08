@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 enum Keychain {
-    private static let service = "com.mewo.reader.hosted"
+    private static let service = "com.jianglabs.mewo.hosted"
 
     static func saveToken(_ token: String) {
         let data = Data(token.utf8)
