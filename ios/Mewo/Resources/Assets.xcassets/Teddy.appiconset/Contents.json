@@ -1,20 +1,6 @@
 {
   "images" : [
     {
-      "filename" : "Teddy-60@2x.png",
-      "idiom" : "universal",
-      "platform" : "ios",
-      "scale" : "2x",
-      "size" : "60x60"
-    },
-    {
-      "filename" : "Teddy-60@3x.png",
-      "idiom" : "universal",
-      "platform" : "ios",
-      "scale" : "3x",
-      "size" : "60x60"
-    },
-    {
       "filename" : "AppIcon.png",
       "idiom" : "universal",
       "platform" : "ios",
