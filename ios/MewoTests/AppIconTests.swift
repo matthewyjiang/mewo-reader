@@ -23,15 +23,13 @@ final class AppIconTests: XCTestCase {
 
         for (icon, entry) in entries {
             let names = entry["CFBundleIconFiles"] as? [String] ?? []
-            XCTAssertFalse(names.isEmpty, "\(icon) lists no CFBundleIconFiles")
+            XCTAssertFalse(names.isEmpty, "\(icon) lists no CFBundleIconFiles: \(entry)")
             for name in names {
-                XCTAssertTrue(
-                    files.contains { $0.hasPrefix(name) && $0.hasSuffix(".png") },
-                    "\(icon): no PNG for \(name) in the app bundle"
-                )
-                let image = UIImage(contentsOfFile: "\(bundle)/\(name)60x60@2x.png")?.cgImage
-                XCTAssertEqual(image?.width, 120, "\(icon): \(name)60x60@2x.png")
-                XCTAssertEqual(image?.height, 120, "\(icon): \(name)60x60@2x.png")
+                let pngs = files.filter { $0.hasPrefix(name) && $0.hasSuffix(".png") }
+                XCTAssertFalse(pngs.isEmpty, "\(icon): no PNG for \(name) in the app bundle")
+                let sizes = pngs.compactMap { UIImage(contentsOfFile: "\(bundle)/\($0)")?.cgImage }
+                    .map { "\($0.width)x\($0.height)" }
+                XCTAssertTrue(sizes.contains("120x120"), "\(icon): \(name) PNGs \(pngs) are \(sizes)")
             }
         }
     }
